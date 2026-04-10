@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRYPTOPULSE — Market Intelligence Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo-mark"></div>
+        <div class="brand-text">
+          <h1 class="brand-title">CRYPTO<span class="accent">PULSE</span></h1>
+          <div class="brand-sub">Market Intelligence Terminal · v1.0</div>
+        </div>
+      </div>
+      <div class="header-center">
+        <div class="status-pill">
+          <span class="pulse-dot"></span>
+          <span>LIVE</span>
+        </div>
+        <div class="session-meta">
+          <span id="clock-kst">--:--:--</span>
+          <span class="sep">│</span>
+          <span id="clock-utc">--:--:--</span>
+        </div>
+        <button class="refresh-btn" id="refresh-btn" aria-label="refresh all data" title="Refresh all data">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 4v6h-6"></path>
+            <path d="M1 20v-6h6"></path>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"></path>
+            <path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"></path>
+          </svg>
+          <span>REFRESH</span>
+        </button>
+      </div>
+      <div class="header-right">
+        <div class="metric-inline">
+          <span class="label">GLOBAL MCAP</span>
+          <span class="value" id="global-mcap">—</span>
+        </div>
+        <div class="metric-inline">
+          <span class="label">24H VOL</span>
+          <span class="value" id="global-vol">—</span>
+        </div>
+        <div class="metric-inline">
+          <span class="label">BTC.D</span>
+          <span class="value" id="btc-dominance">—</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="ticker-row" id="ticker-row">
+      <div class="ticker-loader">MARKET DATA · LOADING…</div>
+    </section>
+
+    <section class="grid-main">
+      <div class="panel chart-panel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <span class="panel-label">PRICE CHART</span>
+            <select id="chart-symbol" class="chart-select">
+              <option value="BTCUSDT">BTC / USDT</option>
+              <option value="ETHUSDT">ETH / USDT</option>
+              <option value="SOLUSDT">SOL / USDT</option>
+              <option value="XRPUSDT">XRP / USDT</option>
+              <option value="BNBUSDT">BNB / USDT</option>
+            </select>
+          </div>
+          <div class="timeframe-switch" id="timeframe-switch">
+            <button class="tf-btn" data-tf="15m">15m</button>
+            <button class="tf-btn" data-tf="1h">1H</button>
+            <button class="tf-btn active" data-tf="4h">4H</button>
+            <button class="tf-btn" data-tf="1d">1D</button>
+            <button class="tf-btn" data-tf="1w">1W</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <div id="main-chart"></div>
+          <div class="chart-overlay" id="chart-overlay">
+            <div class="co-sym" id="co-sym">BTC / USDT</div>
+            <div class="co-price" id="co-price">—</div>
+            <div class="co-change" id="co-change">—</div>
+            <div class="co-range" id="co-range">—</div>
+          </div>
+        </div>
+        <div class="indicator-strip">
+          <div class="indicator"><span class="i-label">RSI(14)</span><span class="i-val" id="rsi-val">—</span></div>
+          <div class="indicator"><span class="i-label">MA50</span><span class="i-val" id="ma50-val">—</span></div>
+          <div class="indicator"><span class="i-label">MA200</span><span class="i-val" id="ma200-val">—</span></div>
+          <div class="indicator"><span class="i-label">VOL 24H</span><span class="i-val" id="vol-24h">—</span></div>
+          <div class="indicator"><span class="i-label">VOLATILITY</span><span class="i-val" id="volatility-val">—</span></div>
+        </div>
+      </div>
+
+      <div class="side-col">
+        <div class="panel fng-panel">
+          <div class="panel-head">
+            <span class="panel-label">FEAR &amp; GREED</span>
+            <span class="panel-sub" id="fng-label">—</span>
+          </div>
+          <div class="fng-wrap">
+            <svg viewBox="0 0 200 130" class="fng-gauge" id="fng-gauge"></svg>
+            <div class="fng-value" id="fng-value">—</div>
+          </div>
+          <div class="fng-history-wrap">
+            <div class="fng-history-label">14D HISTORY</div>
+            <div class="fng-history" id="fng-history"></div>
+          </div>
+        </div>
+
+        <div class="panel temp-panel">
+          <div class="panel-head">
+            <span class="panel-label">NEWS TEMPERATURE</span>
+            <span class="panel-sub">Sentiment · real-time</span>
+          </div>
+          <div class="temp-item">
+            <div class="temp-row">
+              <span class="flag flag-us">US</span>
+              <span class="temp-region">U.S. MEDIA</span>
+              <span class="temp-deg" id="us-temp">—</span>
+            </div>
+            <div class="temp-bar"><div class="temp-fill" id="us-temp-fill"></div></div>
+            <div class="temp-meta" id="us-temp-meta">—</div>
+          </div>
+          <div class="temp-item">
+            <div class="temp-row">
+              <span class="flag flag-kr">KR</span>
+              <span class="temp-region">KR MEDIA</span>
+              <span class="temp-deg" id="kr-temp">—</span>
+            </div>
+            <div class="temp-bar"><div class="temp-fill" id="kr-temp-fill"></div></div>
+            <div class="temp-meta" id="kr-temp-meta">—</div>
+          </div>
+          <div class="temp-delta">
+            <span class="label">KR − US GAP</span>
+            <span class="value" id="temp-gap">—</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel correlation-panel">
+      <div class="panel-head corr-head">
+        <div class="corr-head-main">
+          <span class="panel-label">SNS × NEWS × PRICE CORRELATION</span>
+          <span class="panel-sub" id="corr-sub">14D rolling · social buzz vs editorial tone vs BTC</span>
+        </div>
+        <div class="corr-head-controls">
+          <div class="timeframe-switch" id="corr-tf-switch">
+            <button class="tf-btn" data-cw="24h">24H</button>
+            <button class="tf-btn" data-cw="7d">7D</button>
+            <button class="tf-btn active" data-cw="14d">14D</button>
+            <button class="tf-btn" data-cw="30d">30D</button>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="dot news"></i>NEWS SENTIMENT</span>
+            <span class="legend-item"><i class="dot social"></i>SOCIAL BUZZ</span>
+            <span class="legend-item"><i class="dot price"></i>BTC PRICE</span>
+          </div>
+        </div>
+      </div>
+      <div class="corr-wrap">
+        <canvas id="correlation-chart"></canvas>
+        <div class="corr-low-data" id="corr-low-data" hidden></div>
+      </div>
+      <div class="corr-stats">
+        <div class="stat"><span class="label">CORR(News, Price)</span><span class="value" id="corr-news-price">—</span></div>
+        <div class="stat"><span class="label">CORR(Social, Price)</span><span class="value" id="corr-social-price">—</span></div>
+        <div class="stat"><span class="label">CORR(News, Social)</span><span class="value" id="corr-news-social">—</span></div>
+        <div class="stat"><span class="label">LEAD/LAG</span><span class="value" id="corr-lead">—</span></div>
+      </div>
+    </section>
+
+    <section class="panel sns-panel">
+      <div class="panel-head sns-head">
+        <div class="sns-head-main">
+          <span class="panel-label">SNS PULSE · X</span>
+          <span class="panel-sub">Curated forecast-accuracy accounts · real-time tone</span>
+        </div>
+        <div class="sns-overall">
+          <div class="sns-metric">
+            <span class="label">AGGREGATE</span>
+            <span class="value" id="sns-temp">—°</span>
+          </div>
+          <div class="sns-metric">
+            <span class="label">POSTS</span>
+            <span class="value" id="sns-post-count">—</span>
+          </div>
+          <div class="sns-metric">
+            <span class="label">STATUS</span>
+            <span class="value" id="sns-status">…</span>
+          </div>
+        </div>
+      </div>
+      <div class="sns-grid">
+        <div class="sns-col sns-accounts-col">
+          <div class="sns-sub">TRACKED ACCOUNTS</div>
+          <div class="sns-account-list" id="sns-account-list"></div>
+        </div>
+        <div class="sns-col sns-keywords-col">
+          <div class="sns-sub">TRENDING · X</div>
+          <div class="sns-keyword-cloud" id="sns-keyword-cloud"></div>
+        </div>
+        <div class="sns-col sns-feed-col">
+          <div class="sns-sub">LATEST POSTS</div>
+          <div class="sns-feed-list" id="sns-feed-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-news">
+      <div class="panel keywords-panel">
+        <div class="panel-head kw-head">
+          <span class="panel-label">KEYWORD HEATMAP</span>
+          <div class="timeframe-switch" id="news-window-switch" title="News window — applies to Keywords, Temperature, and News Feed">
+            <button class="tf-btn" data-wh="6">6H</button>
+            <button class="tf-btn" data-wh="12">12H</button>
+            <button class="tf-btn active" data-wh="24">24H</button>
+            <button class="tf-btn" data-wh="48">48H</button>
+            <button class="tf-btn" data-wh="168">7D</button>
+            <button class="tf-btn" data-wh="0">ALL</button>
+          </div>
+          <span class="panel-sub" id="kw-sub">last 24h · —</span>
+        </div>
+        <div class="keywords-cloud" id="keywords-cloud"></div>
+      </div>
+      <div class="panel news-panel">
+        <div class="panel-head">
+          <span class="panel-label">NEWS FEED</span>
+          <span class="panel-sub">U.S. × KR · dual-channel · color = sentiment</span>
+        </div>
+        <div class="news-columns">
+          <div class="news-col">
+            <div class="news-col-head">
+              <span class="flag flag-us">US</span>
+              <span class="news-col-title">U.S. MEDIA</span>
+              <span class="news-col-stats" id="us-col-stats">—</span>
+            </div>
+            <div class="news-list" id="news-list-us"></div>
+          </div>
+          <div class="news-col">
+            <div class="news-col-head">
+              <span class="flag flag-kr">KR</span>
+              <span class="news-col-title">KR MEDIA</span>
+              <span class="news-col-stats" id="kr-col-stats">—</span>
+            </div>
+            <div class="news-list" id="news-list-kr"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-regime">
+      <div class="panel regime-panel macro-panel">
+        <div class="panel-head">
+          <span class="panel-label">MACRO REGIME</span>
+          <span class="panel-sub" id="macro-sub">rates · dollar · liquidity</span>
+        </div>
+        <div class="regime-kpis" id="macro-kpis"></div>
+        <div class="regime-block">
+          <div class="regime-block-head">DRIVER LADDER</div>
+          <div class="driver-ladder" id="macro-driver-ladder"></div>
+        </div>
+        <div class="regime-block">
+          <div class="regime-block-head">ASSET IMPACT</div>
+          <div class="impact-list" id="macro-impact-list"></div>
+        </div>
+        <div class="regime-block">
+          <div class="regime-block-head">MACRO NEWS</div>
+          <div class="theme-news-list" id="macro-news-list"></div>
+        </div>
+      </div>
+
+      <div class="panel regime-panel geo-panel">
+        <div class="panel-head">
+          <span class="panel-label">GEOPOLITICAL STRESS</span>
+          <span class="panel-sub" id="geo-sub">oil · war risk · shipping</span>
+        </div>
+        <div class="regime-kpis" id="geo-kpis"></div>
+        <div class="regime-block">
+          <div class="regime-block-head">DRIVER LADDER</div>
+          <div class="driver-ladder" id="geo-driver-ladder"></div>
+        </div>
+        <div class="regime-block">
+          <div class="regime-block-head">ASSET IMPACT</div>
+          <div class="impact-list" id="geo-impact-list"></div>
+        </div>
+        <div class="regime-block">
+          <div class="regime-block-head">GEO NEWS</div>
+          <div class="theme-news-list" id="geo-news-list"></div>
+        </div>
+      </div>
+
+      <div class="panel live-monitor-panel">
+        <div class="panel-head">
+          <span class="panel-label">LIVE MACRO MONITOR</span>
+          <span class="panel-sub" id="live-monitor-sub">muted autoplay · user-selectable desk feeds</span>
+        </div>
+        <div class="live-channel-switch" id="live-channel-switch">
+          <button class="live-btn active" data-live="bloomberg">BLOOMBERG</button>
+          <button class="live-btn" data-live="sky">SKY</button>
+          <button class="live-btn" data-live="dw">DW</button>
+        </div>
+        <div class="live-frame-wrap">
+          <iframe
+            id="live-monitor-frame"
+            class="live-frame"
+            src=""
+            title="Live macro news monitor"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen></iframe>
+        </div>
+        <div class="live-note" id="live-monitor-note">muted autoplay keeps the desk feed visible without breaking browser autoplay policy</div>
+      </div>
+    </section>
+
+    <section class="panel forecast-panel">
+      <div class="panel-head">
+        <span class="panel-label">FORECAST ENGINE</span>
+        <span class="panel-sub">composite signal · technical + narrative + macro + geopolitics + flow</span>
+      </div>
+      <div class="forecast-grid" id="forecast-grid"></div>
+      <div class="forecast-methodology">
+        <details>
+          <summary>METHODOLOGY</summary>
+          <p>Composite score = 0.32 × technical + 0.22 × asset narrative + 0.14 × attention + 0.14 × macro regime + 0.10 × geopolitical stress + 0.08 × flow. Macro and geopolitical layers are applied with different betas to BTC, ETH, SOL, and XRP. Probabilities are directional only and meant to explain pressure, divergence, and confidence rather than predict exact prices.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="panel sources-panel">
+      <div class="panel-head">
+        <span class="panel-label">TRACKED SOURCES</span>
+        <span class="panel-sub">curated · credibility-weighted</span>
+      </div>
+      <div class="sources-grid">
+        <div class="source-group">
+          <div class="source-title">ON-CHAIN &amp; ANALYSTS</div>
+          <div class="source-list">
+            <span class="chip">CryptoQuant</span>
+            <span class="chip">Glassnode</span>
+            <span class="chip">Santiment</span>
+            <span class="chip">Willy Woo</span>
+            <span class="chip">Benjamin Cowen</span>
+            <span class="chip">Raoul Pal</span>
+            <span class="chip">PlanB</span>
+          </div>
+        </div>
+        <div class="source-group">
+          <div class="source-title">U.S. MEDIA</div>
+          <div class="source-list">
+            <span class="chip">CoinDesk</span>
+            <span class="chip">The Block</span>
+            <span class="chip">Decrypt</span>
+            <span class="chip">Cointelegraph</span>
+            <span class="chip">Messari</span>
+            <span class="chip">Bitcoinist</span>
+          </div>
+        </div>
+        <div class="source-group">
+          <div class="source-title">KR MEDIA</div>
+          <div class="source-list">
+            <span class="chip">코인데스크코리아</span>
+            <span class="chip">토큰포스트</span>
+            <span class="chip">블록미디어</span>
+            <span class="chip">디센터</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>DATA · CoinGecko / Binance Public / alternative.me / RSS aggregators</span>
+      <span id="last-update">—</span>
+      <span>NOT FINANCIAL ADVICE — ANALYTICAL USE ONLY</span>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="assets/js/sentiment.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/charts.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

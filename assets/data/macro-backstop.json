@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Inflation surges to highest level in nearly 2 years as energy costs spike",
+    "description": "Macro snapshot fallback for inflation, policy, and risk-asset regime tracking.",
+    "link": "https://news.google.com/search?q=inflation%20energy%20costs",
+    "pubDate": "2026-04-11T00:10:00Z",
+    "source": "NPR",
+    "region": "macro"
+  },
+  {
+    "title": "Treasury yields are steady after March core inflation was less than expected",
+    "description": "Yield tone remains central to crypto risk appetite and duration-sensitive trades.",
+    "link": "https://news.google.com/search?q=treasury%20yields%20core%20inflation",
+    "pubDate": "2026-04-10T23:45:00Z",
+    "source": "CNBC",
+    "region": "macro"
+  },
+  {
+    "title": "US Treasury yield forecasts creep up as tariff and debt worries linger",
+    "description": "Rates and dollar pressure remain key external inputs for BTC and major alts.",
+    "link": "https://news.google.com/search?q=treasury%20yield%20forecasts%20tariff%20debt",
+    "pubDate": "2026-04-10T22:55:00Z",
+    "source": "Reuters",
+    "region": "macro"
+  },
+  {
+    "title": "CPI inflation jumps to 3.3% in March and clouds rate-cut hopes",
+    "description": "Sticky inflation is a classic macro risk-off catalyst for crypto beta.",
+    "link": "https://news.google.com/search?q=CPI%203.3%20rate%20cut%20hopes",
+    "pubDate": "2026-04-10T21:20:00Z",
+    "source": "FXStreet",
+    "region": "macro"
+  },
+  {
+    "title": "Fed speakers keep the market focused on higher-for-longer policy risk",
+    "description": "Policy tone snapshot fallback when live RSS proxies fail.",
+    "link": "https://news.google.com/search?q=Fed%20speakers%20higher%20for%20longer",
+    "pubDate": "2026-04-10T20:15:00Z",
+    "source": "MarketWatch",
+    "region": "macro"
+  }
+]

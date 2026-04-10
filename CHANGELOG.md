@@ -1,0 +1,22 @@
+# CHANGELOG
+
+- 2026-04-11: Added bounded RSS timeouts and cached fallbacks so `loadAll()` can degrade cleanly instead of hanging the full dashboard when feed proxies stall.
+- 2026-04-11: Removed the dead `decenter.kr` feed from the active KR RSS loader path to cut repeated failures from the news pipeline.
+- 2026-04-11: Added Google News US/KR search RSS as a no-key news backstop and allowed stale cached news to render when live feeds are fully unavailable, so the NEWS FEED and KEYWORD HEATMAP no longer collapse to zero together.
+- 2026-04-11: Added a same-origin `assets/data/news-backstop.json` snapshot fallback plus `snapshot` labeling in panel subtitles so proxy outages still leave a readable U.S./KR news tape instead of a blank news block.
+- 2026-04-11: Rebuilt the keyword heatmap into a denser two-stage layout (top spotlight terms + compact lower grid), widened the news side slightly, and stopped the left keyword panel from feeling disproportionately empty beside the dual-column news tape.
+- 2026-04-11: Switched dashboard date/time formatters from `en-GB` to `en-US` so month/day ordering is consistently American-style while preserving the user's local timezone labels.
+- 2026-04-11: Added a debounced viewport-resize pass that remeasures the main chart, correlation chart, ticker sparklines, and news/keyword panels so responsive breakpoints still settle correctly after expanding then shrinking the browser.
+- 2026-04-11: Expanded the EN/KR sentiment lexicon with crypto jargon and added basic English negation handling (`not bullish`, `no breakout`) for better tone scoring.
+- 2026-04-11: Added X feed resilience improvements with more mirror candidates plus last-known-good cache fallback so temporary mirror outages do not wipe the panel immediately.
+- 2026-04-11: Changed SNS fallback logic so weak curated X coverage now broadens into a transparent hot-account backfill pool (`WuBlockchain`, `lookonchain`, `tier10k`, `EricBalchunas`, `TheBlock__`, `BitcoinMagazine`) instead of leaving the panel empty.
+- 2026-04-11: Re-ranked the SNS account list so rows with live temperature values float to the top, then sort by freshest post time instead of leaving active accounts buried in the original watchlist order.
+- 2026-04-11: Added a first-slice forecast engine upgrade that introduces asset-specific narrative/attention scoring for BTC, ETH, SOL, and XRP instead of relying on a single market-wide sentiment blend.
+- 2026-04-11: Added `MACRO REGIME` and `GEOPOLITICAL STRESS` panels powered by public Google News RSS thematic queries, with local snapshot backstops so macro/geo coverage does not go blank during proxy outages.
+- 2026-04-11: Integrated macro and geopolitics directly into the forecast weights using per-asset betas, then exposed the resulting technical / narrative / attention / macro / geo breakdown inside each forecast card.
+- 2026-04-11: Added a terminal-style `LIVE MACRO MONITOR` with muted-autoplay channel switching for Bloomberg, Sky News, and DW so rolling world-news context can stay visible beside the structured forecast engine.
+- 2026-04-11: Added driver ladders and asset-impact rows to the new regime panels so macro/geo inputs are shown as actionable pressure on major coins rather than as passive headline lists.
+- 2026-04-11: Upgraded the header LIVE pill to reflect loader health (`LIVE`, `PARTIAL`, `DOWN`, `SYNC`) instead of staying statically green.
+- 2026-04-11: Synced the chart overlay to crosshair hover data while preserving the default latest-price overlay when the crosshair leaves the chart.
+- 2026-04-11: Added a low-data annotation to the 24H correlation mode when the hourly social proxy is underpowered by too few articles.
+- 2026-04-11: Corrected methodology copy for the keyword popup, news sources, and forecast formula so the tooltips match the current implementation intent.
