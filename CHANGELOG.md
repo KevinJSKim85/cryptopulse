@@ -20,3 +20,4 @@
 - 2026-04-11: Synced the chart overlay to crosshair hover data while preserving the default latest-price overlay when the crosshair leaves the chart.
 - 2026-04-11: Added a low-data annotation to the 24H correlation mode when the hourly social proxy is underpowered by too few articles.
 - 2026-04-11: Corrected methodology copy for the keyword popup, news sources, and forecast formula so the tooltips match the current implementation intent.
+- 2026-04-11: Forced month/day rendering to `MM/DD` in the Fear & Greed and correlation views, linked Fear & Greed explicitly into the forecast engine as its own scored factor, and normalized malformed feed titles so numeric KR news IDs fall back to readable headlines instead of raw article numbers.

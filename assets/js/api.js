@@ -127,6 +127,29 @@
     }
   }
 
+  function deriveTitleFromDescription(description) {
+    const clean = String(description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (clean === '') return '';
+    return clean.slice(0, 120).trim();
+  }
+
+  function normalizeFeedItem(item, feed) {
+    const meta = feed || {};
+    const normalized = Object.assign({}, item || {});
+    normalized.link = normalized.link || '';
+    normalized.source = normalized.source || meta.name || 'feed';
+    normalized.region = normalized.region || meta.region || 'us';
+    normalized.pubDate = normalized.pubDate || new Date().toISOString();
+    normalized.description = String(normalized.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 280);
+    normalized.title = String(normalized.title || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const badTitle = normalized.title === '' || normalized.title.length < 3 || /^\d{5,}$/.test(normalized.title);
+    if (badTitle) {
+      const fallback = deriveTitleFromDescription(normalized.description) || titleFromUrl(normalized.link);
+      normalized.title = fallback && /^\d{5,}$/.test(fallback) === false ? fallback : (normalized.source + ' update');
+    }
+    return normalized;
+  }
+
   function withTimeout(promise, ms, label) {
     return new Promise((resolve, reject) => {
       const t = setTimeout(() => reject(new Error('timeout · ' + (label || ms + 'ms'))), ms);
@@ -191,7 +214,7 @@
     try {
       const doc = new DOMParser().parseFromString(xml, 'text/xml');
       const items = Array.from(doc.querySelectorAll('item, entry')).slice(0, 30);
-      return items.map((el) => ({
+      return items.map((el) => normalizeFeedItem({
         title: (el.querySelector('title') || {}).textContent || '',
         description: (
           (el.querySelector('description') || {}).textContent ||
@@ -208,7 +231,7 @@
         ),
         source: ((el.querySelector('source') || {}).textContent || '').trim() || feed.name,
         region: feed.region
-      }));
+      }, feed));
     } catch (e) {
       return [];
     }
@@ -247,7 +270,7 @@
           source: feed.name,
           region: feed.region
         };
-      }).filter(Boolean);
+      }).filter(Boolean).map((item) => normalizeFeedItem(item, feed));
     } catch (_) {
       return [];
     }
@@ -259,14 +282,14 @@
     try {
       const d = await jsonFetch(RSS2JSON + encodeURIComponent(feed.url), RSS_TIMEOUT_MS);
       if (d.status === 'ok' && Array.isArray(d.items)) {
-        return d.items.map((it) => ({
+        return d.items.map((it) => normalizeFeedItem({
           title: it.title || '',
           description: (it.description || '').replace(/<[^>]+>/g, '').slice(0, 280),
           link: it.link,
           pubDate: it.pubDate,
           source: feed.name,
           region: feed.region
-        }));
+        }, feed));
       }
       if (d && d.message) throw new Error(d.message);
     } catch (e) {
@@ -309,12 +332,12 @@
     const all = await Promise.all(primaryFeeds.map((feed) =>
       withTimeout(getRss(feed), 7000, 'news:' + feed.name).catch(() => [])
     ));
-    let merged = all.flat().filter((x) => x && x.title);
+    let merged = all.flat().map((item) => normalizeFeedItem(item, item)).filter((x) => x && x.title);
     if (!merged.length) {
       const fallback = await Promise.all(NEWS_BACKSTOP_FEEDS.map((feed) =>
         withTimeout(getRss(feed), 7000, 'news_backstop:' + feed.name).catch(() => [])
       ));
-      merged = fallback.flat().filter((x) => x && x.title);
+      merged = fallback.flat().map((item) => normalizeFeedItem(item, item)).filter((x) => x && x.title);
     }
     merged.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
     if (merged.length) {
@@ -324,11 +347,11 @@
     }
     const cached = readCacheEntry(CACHE_KEYS.news);
     if (cached && Array.isArray(cached.data) && cached.data.length) {
-      return markCachedItems(cached.data, cached.ts);
+      return markCachedItems(cached.data, cached.ts).map((item) => normalizeFeedItem(item, item));
     }
     try {
       const local = await jsonFetch(LOCAL_NEWS_BACKSTOP, 2500);
-      if (Array.isArray(local) && local.length) return markSnapshotItems(local);
+      if (Array.isArray(local) && local.length) return markSnapshotItems(local).map((item) => normalizeFeedItem(item, item));
     } catch (_) { /* ignore local snapshot failure */ }
     return [];
   }
@@ -337,7 +360,7 @@
     const primary = await Promise.all((feeds || []).map((feed) =>
       withTimeout(getRss(feed), 7000, 'theme:' + feed.name).catch(() => [])
     ));
-    const merged = primary.flat().filter((x) => x && x.title);
+    const merged = primary.flat().map((item) => normalizeFeedItem(item, item)).filter((x) => x && x.title);
     merged.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
     if (merged.length) {
       const trimmed = merged.slice(0, 60);
@@ -346,11 +369,11 @@
     }
     const cached = readCacheEntry(cacheKey);
     if (cached && Array.isArray(cached.data) && cached.data.length) {
-      return markCachedItems(cached.data, cached.ts);
+      return markCachedItems(cached.data, cached.ts).map((item) => normalizeFeedItem(item, item));
     }
     try {
       const local = await jsonFetch(localPath, 2500);
-      if (Array.isArray(local) && local.length) return markSnapshotItems(local);
+      if (Array.isArray(local) && local.length) return markSnapshotItems(local).map((item) => normalizeFeedItem(item, item));
     } catch (_) { /* ignore local snapshot failure */ }
     return [];
   }

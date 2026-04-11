@@ -38,6 +38,16 @@
   const fmtUtcTime = new Intl.DateTimeFormat('en-US', {
     hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'UTC'
   });
+  function fmtMonthDay(date) {
+    try {
+      const parts = fmtLocalMD.formatToParts(date);
+      const month = (parts.find((part) => part.type === 'month') || {}).value;
+      const day = (parts.find((part) => part.type === 'day') || {}).value;
+      return month && day ? month + '/' + day : fmtLocalMD.format(date);
+    } catch (_) {
+      return fmtLocalMD.format(date);
+    }
+  }
 
   // ── State ──
   const state = {
@@ -558,7 +568,7 @@
     document.getElementById('fng-value').textContent = latest.value;
     const latestDate = latest.ts ? new Date(latest.ts * 1000) : new Date();
     document.getElementById('fng-label').textContent =
-      (latest.classification || '').toUpperCase() + ' · ' + fmtLocalMD.format(latestDate);
+      (latest.classification || '').toUpperCase() + ' · ' + fmtMonthDay(latestDate);
 
     const hist = document.getElementById('fng-history');
     hist.innerHTML = '';
@@ -1049,7 +1059,7 @@
       const d = new Date(start + cfg.bucketMs / 2);
       labels.push(cfg.isHourly
         ? fmtLocalHM.format(d)
-        : fmtLocalMD.format(d));
+        : fmtMonthDay(d));
       buckets.push({ start, end, news: [], fng: null, price: null });
     }
 
@@ -1174,6 +1184,22 @@
   // ── Forecast ──
   function sigmoid(x) { return 1 / (1 + Math.exp(-x)); }
 
+  function getFearGreedSignal(assetId) {
+    const latest = state.fng[0];
+    if (latest == null) return { value: 50, bias: 0, extremity: 0, label: 'NEUTRAL' };
+    const rule = ASSET_RULES[assetId] || {};
+    const raw = clamp((latest.value - 50) / 50);
+    const extremity = Math.max(0, Math.abs(latest.value - 50) - 15) / 35;
+    const beta = 0.55 + (rule.macroBeta || 0.6) * 0.35 + (rule.attentionBias || 0.7) * 0.10;
+    const contrarian = latest.value >= 75 ? -0.14 * extremity : latest.value <= 25 ? 0.14 * extremity : 0;
+    return {
+      value: latest.value,
+      bias: clamp(raw * beta + contrarian),
+      extremity: Math.min(1, extremity),
+      label: (latest.classification || 'neutral').toUpperCase()
+    };
+  }
+
   function getAssetNarrative(assetId) {
     const rule = ASSET_RULES[assetId];
     const assetNews = filterByAsset(windowedNews(), assetId);
@@ -1182,8 +1208,8 @@
     const postAgg = Sentiment.aggregate(assetPosts.map(function (post) {
       return { title: post.text || '', description: '' };
     }));
-    const fngScore = state.fng.length ? (state.fng[0].value - 50) / 50 : 0;
-    const narrative = clamp(newsAgg.score * 0.50 + postAgg.score * 0.35 + fngScore * 0.15);
+    const fngSignal = getFearGreedSignal(assetId);
+    const narrative = clamp(newsAgg.score * 0.58 + postAgg.score * 0.42);
     const attention = computeAttention(assetNews, assetPosts, rule.attentionBias);
     return {
       news: assetNews,
@@ -1191,16 +1217,18 @@
       newsAgg: newsAgg,
       postAgg: postAgg,
       narrative: narrative,
-      attention: attention
+      attention: attention,
+      fngSignal: fngSignal
     };
   }
 
-  function getForecastConfidence(assetView, macro, geo) {
+  function getForecastConfidence(assetView, macro, geo, fngSignal) {
     const sample = Math.min(1, (assetView.news.length + assetView.posts.length) / 14);
     const breadth = Math.min(1, (new Set(assetView.news.map((it) => it.source).concat(assetView.posts.map((it) => it.handle))).size) / 6);
     const agreement = 1 - Math.min(1, Math.abs(assetView.newsAgg.score - assetView.postAgg.score));
     const regimeCoverage = state.macroNews.length && state.geoNews.length ? 1 : 0.65;
-    return Math.round((sample * 0.35 + breadth * 0.20 + agreement * 0.25 + regimeCoverage * 0.20) * 100);
+    const calmness = 1 - Math.min(1, (fngSignal && fngSignal.extremity) || 0);
+    return Math.round((sample * 0.32 + breadth * 0.20 + agreement * 0.24 + regimeCoverage * 0.16 + calmness * 0.08) * 100);
   }
 
   function getForecastDriver(components) {
@@ -1209,6 +1237,7 @@
       { key: 'geo', value: components.geo, label: 'GEO' },
       { key: 'narrative', value: components.narrative, label: 'NARRATIVE' },
       { key: 'attention', value: components.attention, label: 'ATTENTION' },
+      { key: 'fng', value: components.fng, label: 'F&G' },
       { key: 'tech', value: components.tech, label: 'TECH' },
       { key: 'flow', value: components.flow, label: 'FLOW' }
     ].sort(function (a, b) { return Math.abs(b.value) - Math.abs(a.value); });
@@ -1242,15 +1271,17 @@
     const geo = clamp((state.geoAgg ? state.geoAgg.score : 0) * (rule.geoBeta || 0));
     const attention = assetView.attention;
     const narrative = assetView.narrative;
+    const fng = assetView.fngSignal.bias;
 
-    const composite = tech * 0.32 + narrative * 0.22 + attention * 0.14 + macro * 0.14 + geo * 0.10 + flow * 0.08;
+    const composite = tech * 0.30 + narrative * 0.20 + attention * 0.13 + macro * 0.14 + geo * 0.10 + flow * 0.07 + fng * 0.06;
     const prob = sigmoid(composite * 3);
     const signal = prob > 0.58 ? 'BULL' : prob < 0.42 ? 'BEAR' : 'NEUT';
-    const confidence = getForecastConfidence(assetView, macro, geo);
-    const driver = getForecastDriver({ tech: tech, narrative: narrative, attention: attention, macro: macro, geo: geo, flow: flow });
+    const confidence = getForecastConfidence(assetView, macro, geo, assetView.fngSignal);
+    const driver = getForecastDriver({ tech: tech, narrative: narrative, attention: attention, macro: macro, geo: geo, fng: fng, flow: flow });
 
     return { id: symId, name: name, price: m.current_price, change: m.price_change_percentage_24h,
-             tech, narrative, attention, macro, geo, flow, composite, prob, signal, confidence, driver };
+             tech, narrative, attention, macro, geo, flow, fng, fngValue: assetView.fngSignal.value,
+             fngLabel: assetView.fngSignal.label, composite, prob, signal, confidence, driver };
   }
 
   function renderForecast() {
@@ -1285,17 +1316,18 @@
           '<span class="k">TECH</span><span class="v" style="color:' + colSentiment(f.tech) + '">' + f.tech.toFixed(2) + '</span>' +
           '<span class="k">NARR</span><span class="v" style="color:' + colSentiment(f.narrative) + '">' + f.narrative.toFixed(2) + '</span>' +
           '<span class="k">ATTN</span><span class="v" style="color:' + colSentiment(f.attention) + '">' + f.attention.toFixed(2) + '</span>' +
+          '<span class="k">F&G</span><span class="v" style="color:' + colSentiment(f.fng) + '">' + f.fng.toFixed(2) + '</span>' +
           '<span class="k">MACRO</span><span class="v" style="color:' + colSentiment(f.macro) + '">' + f.macro.toFixed(2) + '</span>' +
           '<span class="k">GEO</span><span class="v" style="color:' + colSentiment(f.geo) + '">' + f.geo.toFixed(2) + '</span>' +
           '<span class="k">FLOW</span><span class="v" style="color:' + colSentiment(f.flow) + '">' + f.flow.toFixed(2) + '</span>' +
           '<span class="k">CONF</span><span class="v">' + f.confidence + '</span>' +
         '</div>' +
-        '<div class="f-driver"><span class="k">DRIVER</span><span class="v">' + escapeHtml(f.driver) + '</span></div>';
+        '<div class="f-driver"><span class="k">DRIVER</span><span class="v">' + escapeHtml(f.driver + ' · ' + f.fngLabel + ' ' + f.fngValue) + '</span></div>';
       card.addEventListener('click', function () { focusAsset(t.id, true); });
       grid.appendChild(card);
     });
     setSub('.forecast-panel .panel-sub',
-      'spot + ' + windowLabel() + ' narrative · macro + geopolitics integrated · ' + stampNow());
+      'spot + ' + windowLabel() + ' narrative · F&G + macro + geopolitics integrated · ' + stampNow());
   }
 
   // ── SNS PULSE · X ──
