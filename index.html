@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/styles.css">
+  <link rel="stylesheet" href="assets/css/galaxy.css">
 </head>
 <body>
   <div class="app">
@@ -37,6 +38,14 @@
             <path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"></path>
           </svg>
           <span>REFRESH</span>
+        </button>
+        <button class="galaxy-toggle-btn" id="galaxy-toggle" aria-label="Open keyword galaxy mode" title="Open keyword galaxy">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="2"/>
+            <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(20 12 12)"/>
+            <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-20 12 12)"/>
+          </svg>
+          <span>GALAXY</span>
         </button>
       </div>
       <div class="header-right">
@@ -383,11 +392,17 @@
     </footer>
   </div>
 
+  <div id="galaxy-overlay" hidden></div>
+
   <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="assets/js/sentiment.js"></script>
   <script src="assets/js/api.js"></script>
   <script src="assets/js/charts.js"></script>
+  <script src="assets/js/sources-extended.js"></script>
+  <script src="assets/js/keywords-master.js"></script>
+  <script src="assets/js/mcp-client.js"></script>
+  <script src="assets/js/galaxy.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
 </html>

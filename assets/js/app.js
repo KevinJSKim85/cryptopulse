@@ -1658,6 +1658,25 @@
     setInterval(loadAll, 120000);
     setInterval(loadChart, 60000);
     setInterval(loadSns, 300000);
+
+    // ── Galaxy mode hooks ──
+    if (window.Galaxy && typeof Galaxy.init === 'function') {
+      try { Galaxy.init(); } catch (e) { console.warn('[app] Galaxy.init failed', e); }
+      var galaxyToggleBtn = document.getElementById('galaxy-toggle');
+      if (galaxyToggleBtn) {
+        galaxyToggleBtn.addEventListener('click', function () {
+          if (Galaxy.isOpen && Galaxy.isOpen()) Galaxy.exit();
+          else Galaxy.enter();
+        });
+      }
+      window.addEventListener('popstate', function () {
+        if (window.location.hash === '#galaxy') Galaxy.enter();
+        else Galaxy.exit();
+      });
+      if (window.location.hash === '#galaxy') {
+        setTimeout(function () { Galaxy.enter(); }, 100);
+      }
+    }
   }
 
   if (document.readyState === 'loading') {
