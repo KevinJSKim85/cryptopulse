@@ -522,9 +522,9 @@
     var meta = (window.KeywordsMaster && KeywordsMaster.CATEGORY_META) || {};
 
     var totalRendered = 0;
-    var maxPerCat = 36;
-    // Collision grid (cell size ~ 28px)
-    var CELL = 24;
+    var maxPerCat = 50;
+    // Collision grid (cell size — smaller = denser packing allowed)
+    var CELL = 18;
     var cols = Math.ceil(w / CELL);
     var rows = Math.ceil(h / CELL);
     var grid = new Uint8Array(cols * rows);
@@ -572,14 +572,21 @@
 
       top.forEach(function (k, idx) {
         var ratio = k.count / maxC;
-        var size = 12 + ratio * 28; // 12 to 40 px
-        // Width estimate: char count * size * 0.55 + count badge
+        // Logarithmic scale flattens the dominant keyword so it doesn't hog the cluster
+        var logRatio = Math.log(1 + ratio * 9) / Math.log(10); // 0..1
+        var size = 11 + logRatio * 22; // 11 to 33 px (was 12 to 40)
+        // Width estimate: char count * size * 0.5 + count badge
         var labelLen = (k.word || '').length + String(k.count).length + 1;
-        var bw = labelLen * size * 0.58 + 10;
-        var bh = size * 1.25;
+        var bw = labelLen * size * 0.55 + 8;
+        var bh = size * 1.2;
 
-        var spot = findFreeSpot(center.x, center.y, bw, bh, Math.min(w, h) * 0.5);
-        if (!spot) return; // skip if no space
+        // Try cluster center first; if too crowded, fall back to wider canvas search
+        var spot = findFreeSpot(center.x, center.y, bw, bh, Math.max(w, h) * 0.7);
+        if (!spot) {
+          // Last resort: anywhere on canvas
+          spot = findFreeSpot(w / 2, h / 2, bw, bh, Math.max(w, h));
+        }
+        if (!spot) return;
 
         gridMark(spot.x, spot.y, bw, bh);
 
